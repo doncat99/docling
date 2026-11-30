@@ -6,7 +6,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-import pypdfium2 as pdfium
+import pymupdf
 import pytest
 from docling_core.types.doc import CoordOrigin
 from docling_core.types.doc.page import PdfCellRenderingMode
@@ -992,11 +992,10 @@ def test_widgets_move_with_the_text_when_the_crop_box_is_offset(
     # start at the PDF origin.
     source = Path("tests/data/pdf/sources/acroform_sample.pdf")
     shifted = tmp_path / "shifted_crop.pdf"
-    pdf = pdfium.PdfDocument(source)
-    left, bottom, right, top = pdf[0].get_mediabox()
-    pdf[0].set_cropbox(left + 20, bottom + 30, right, top)
-    pdf.save(shifted)
-    pdf.close()
+    with pymupdf.open(source) as pdf:
+        box = pdf[0].mediabox
+        pdf[0].set_cropbox(pymupdf.Rect(box.x0 + 20, box.y0, box.x1, box.y1 - 30))
+        pdf.save(shifted)
 
     expected = _widget_offsets_from_text(backend_cls, source)
     assert len(expected) == 4

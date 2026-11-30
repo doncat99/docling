@@ -20,7 +20,7 @@
 # - The file ships with "Docling Parse with EasyOCR" enabled as a sensible default.
 # - If you uncomment a backend or OCR option that is not imported above, also
 #   import its class, e.g.:
-#   - `from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend`
+#   - `from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend`
 #   - `from docling.datamodel.pipeline_options import TesseractOcrOptions, TesseractCliOcrOptions, OcrMacOptions`
 #
 # Input document
@@ -62,7 +62,7 @@ def main():
     # The sections below demo combinations of PdfPipelineOptions and backends.
     # Tip: Uncomment exactly one section at a time to compare outputs.
 
-    # PyPdfium without EasyOCR
+    # PyMuPdf without EasyOCR
     # --------------------
     # pipeline_options = PdfPipelineOptions()
     # pipeline_options.do_ocr = False
@@ -72,12 +72,12 @@ def main():
     # doc_converter = DocumentConverter(
     #     format_options={
     #         InputFormat.PDF: PdfFormatOption(
-    #             pipeline_options=pipeline_options, backend=PyPdfiumDocumentBackend
+    #             pipeline_options=pipeline_options, backend=PyMuPdfDocumentBackend
     #         )
     #     }
     # )
 
-    # PyPdfium with EasyOCR
+    # PyMuPdf with EasyOCR
     # -----------------
     # pipeline_options = PdfPipelineOptions()
     # pipeline_options.do_ocr = True
@@ -87,7 +87,7 @@ def main():
     # doc_converter = DocumentConverter(
     #     format_options={
     #         InputFormat.PDF: PdfFormatOption(
-    #             pipeline_options=pipeline_options, backend=PyPdfiumDocumentBackend
+    #             pipeline_options=pipeline_options, backend=PyMuPdfDocumentBackend
     #         )
     #     }
     # )

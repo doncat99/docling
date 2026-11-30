@@ -153,7 +153,7 @@ PATH_LABELS: tuple[tuple[str, str], ...] = (
     ("docling/backend/latex_backend.py", "latex"),
     ("docling/backend/latex/*", "latex"),
     ("docling/backend/docling_parse*", "pdf parsing"),
-    ("docling/backend/pypdfium2_backend.py", "pdf"),
+    ("docling/backend/pymupdf_backend.py", "pdf"),
     ("docling/backend/pdf_backend.py", "pdf"),
     ("docling/models/base_ocr_model.py", "ocr"),
     ("docling/models/factories/ocr_factory.py", "ocr"),

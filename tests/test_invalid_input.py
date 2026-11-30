@@ -217,7 +217,7 @@ def test_convert_invalid_pdf_bytes_chains_original_exception(
     cause = exc_info.value.__cause__
     assert cause is not None, "ConversionError should chain the backend exception"
     assert isinstance(cause, DocumentLoadError)
-    # The backend itself chains the parser error (e.g. PdfiumError), so the
+    # The backend itself chains the parser error (e.g. RuntimeError), so the
     # root cause stays reachable for fine-grained classification.
     assert cause.__cause__ is not None
 

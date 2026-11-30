@@ -21,7 +21,7 @@ from docling.backend.opendocument_backend import (
     OdsDocumentBackend,
     OdtDocumentBackend,
 )
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.backend_options import (
     BaseBackendOptions,
     DeclarativeBackendOptions,
@@ -63,7 +63,7 @@ def test_in_doc_from_valid_path():
 @pytest.mark.parametrize(
     "backend_type",
     [
-        PyPdfiumDocumentBackend,
+        PyMuPdfDocumentBackend,
         DoclingParseDocumentBackend,
         ThreadedDoclingParseDocumentBackend,
     ],
@@ -104,7 +104,7 @@ def test_in_doc_release_after_pipeline_cleanup():
         path_or_stream=stream,
         filename="test.pdf",
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
     )
     backend = doc._backend
     page = Page(page_no=1)
@@ -179,7 +179,7 @@ def test_in_doc_release_without_backend(reason):
         doc = InputDocument(
             path_or_stream=Path("./tests/data/pdf/sources/2206.01062.pdf"),
             format=InputFormat.PDF,
-            backend=PyPdfiumDocumentBackend,
+            backend=PyMuPdfDocumentBackend,
             limits=DocumentLimits(max_file_size=1),
         )
     else:
@@ -200,7 +200,7 @@ def test_in_doc_release_rejected_page_count():
         path_or_stream=stream,
         filename="test.pdf",
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
         limits=DocumentLimits(max_num_pages=1),
     )
     assert not doc.valid
@@ -271,7 +271,7 @@ def test_in_doc_with_page_range():
     doc = InputDocument(
         path_or_stream=test_doc_path,
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
         limits=limits,
     )
     assert doc.valid is True
@@ -281,7 +281,7 @@ def test_in_doc_with_page_range():
     doc = InputDocument(
         path_or_stream=test_doc_path,
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
         limits=limits,
     )
     assert doc.valid is True
@@ -291,7 +291,7 @@ def test_in_doc_with_page_range():
     doc = InputDocument(
         path_or_stream=test_doc_path,
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
         limits=limits,
     )
     assert doc.valid is False

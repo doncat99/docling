@@ -3,4 +3,6 @@
 
 import threading
 
-pypdfium2_lock = threading.Lock()
+# MuPDF is not thread-safe, even across documents. All Docling native access
+# uses this reentrant lock, including Office renderers and character geometry.
+pymupdf_lock = threading.RLock()

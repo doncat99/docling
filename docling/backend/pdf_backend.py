@@ -166,7 +166,7 @@ class PdfDocumentBackend(PaginatedDocumentBackend):
         """Return the PDF bookmark / table-of-contents outline.
 
         A flat, document-ordered list where each entry carries its own depth (``level``). The
-        default returns an empty list; PDFium-backed backends override this with the real
+        default returns an empty list; PyMuPDF-backed backends override this with the real
         outline. Backends without an embedded outline (e.g. OCR/image) keep the default.
         """
         return []

@@ -12,7 +12,7 @@ from docling_core.types.doc.labels import DocItemLabel
 
 from docling.backend.docling_parse_backend import ThreadedDoclingParseDocumentBackend
 from docling.backend.pdf_backend import PdfPageBackend
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.accelerator_options import AcceleratorOptions
 from docling.datamodel.base_models import (
     Cluster,
@@ -149,11 +149,11 @@ def _load_first_page(backend_cls, fixture: Path = FIXTURE):
     [
         # Native-query paths, which can see vector shapes.
         (ThreadedDoclingParseDocumentBackend, True),
-        (PyPdfiumDocumentBackend, True),
+        (PyMuPdfDocumentBackend, True),
         # Spatial-index path, which indexes connected shapes when the backend has them.
         (ThreadedDoclingParseDocumentBackend, False),
     ],
-    ids=["threaded", "pypdfium2", "threaded-spatial-index"],
+    ids=["threaded", "pymupdf", "threaded-spatial-index"],
 )
 def test_vector_rule_does_not_force_ocr_of_programmatic_text(
     backend_cls, native_queries, monkeypatch
@@ -187,10 +187,10 @@ def test_vector_rule_does_not_force_ocr_of_programmatic_text(
     ("backend_cls", "native_queries"),
     [
         (ThreadedDoclingParseDocumentBackend, True),
-        (PyPdfiumDocumentBackend, True),
+        (PyMuPdfDocumentBackend, True),
         (ThreadedDoclingParseDocumentBackend, False),
     ],
-    ids=["threaded", "pypdfium2", "threaded-spatial-index"],
+    ids=["threaded", "pymupdf", "threaded-spatial-index"],
 )
 def test_vector_outlined_glyphs_still_force_ocr(
     backend_cls, native_queries, monkeypatch
@@ -236,10 +236,10 @@ def test_vector_outlined_glyphs_still_force_ocr(
     ("backend_cls", "native_queries"),
     [
         (ThreadedDoclingParseDocumentBackend, True),
-        (PyPdfiumDocumentBackend, True),
+        (PyMuPdfDocumentBackend, True),
         (ThreadedDoclingParseDocumentBackend, False),
     ],
-    ids=["threaded", "pypdfium2", "threaded-spatial-index"],
+    ids=["threaded", "pymupdf", "threaded-spatial-index"],
 )
 @pytest.mark.parametrize(
     "region",
@@ -277,10 +277,10 @@ def test_shape_extent_outranks_the_stroked_segment_report(
     ("backend_cls", "native_queries"),
     [
         (ThreadedDoclingParseDocumentBackend, True),
-        (PyPdfiumDocumentBackend, True),
+        (PyMuPdfDocumentBackend, True),
         (ThreadedDoclingParseDocumentBackend, False),
     ],
-    ids=["threaded", "pypdfium2", "threaded-spatial-index"],
+    ids=["threaded", "pymupdf", "threaded-spatial-index"],
 )
 def test_a_rule_drawn_as_a_filled_rectangle_does_not_force_ocr(
     backend_cls, native_queries, monkeypatch
@@ -311,10 +311,10 @@ def test_a_rule_drawn_as_a_filled_rectangle_does_not_force_ocr(
     ("backend_cls", "native_queries"),
     [
         (ThreadedDoclingParseDocumentBackend, True),
-        (PyPdfiumDocumentBackend, True),
+        (PyMuPdfDocumentBackend, True),
         (ThreadedDoclingParseDocumentBackend, False),
     ],
-    ids=["threaded", "pypdfium2", "threaded-spatial-index"],
+    ids=["threaded", "pymupdf", "threaded-spatial-index"],
 )
 def test_text_behind_a_shape_is_judged_inside_the_cluster(
     backend_cls, native_queries, monkeypatch
@@ -362,10 +362,10 @@ def test_text_behind_a_shape_is_judged_inside_the_cluster(
     ("backend_cls", "native_queries"),
     [
         (ThreadedDoclingParseDocumentBackend, True),
-        (PyPdfiumDocumentBackend, True),
+        (PyMuPdfDocumentBackend, True),
         (ThreadedDoclingParseDocumentBackend, False),
     ],
-    ids=["threaded", "pypdfium2", "threaded-spatial-index"],
+    ids=["threaded", "pymupdf", "threaded-spatial-index"],
 )
 def test_a_caption_does_not_account_for_a_figure(
     backend_cls, native_queries, monkeypatch

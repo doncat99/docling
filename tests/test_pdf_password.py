@@ -8,8 +8,8 @@ from typing import Iterable
 import pytest
 
 from docling.backend.docling_parse_backend import ThreadedDoclingParseDocumentBackend
-from docling.backend.pypdfium2_backend import (
-    PyPdfiumDocumentBackend,
+from docling.backend.pymupdf_backend import (
+    PyMuPdfDocumentBackend,
 )
 from docling.datamodel.backend_options import PdfBackendOptions
 from docling.datamodel.base_models import ConversionStatus, InputFormat
@@ -39,10 +39,10 @@ def converter_opts_gen() -> Iterable[TestOption]:
     yield TestOption(
         options=PdfFormatOption(
             pipeline_options=pipeline_options,
-            backend=PyPdfiumDocumentBackend,
+            backend=PyMuPdfDocumentBackend,
             backend_options=backend_options,
         ),
-        name="PyPdfium",
+        name="PyMuPdf",
     )
 
     yield TestOption(

@@ -7,11 +7,10 @@ The test page shows "Proxy Statement" as an image, over a text layer that either
 matches it or is the output of a font decoded as accented Latin letters.
 """
 
-import ctypes
+from io import BytesIO
 from pathlib import Path
 
-import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_c
+import pymupdf
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
@@ -54,45 +53,29 @@ def _page_pdf(
     font = ImageFont.load_default(size=110)
     ImageDraw.Draw(image).text((60, 230), _SHOWN, fill="black", font=font)
 
-    pdf = pdfium.PdfDocument.new()
-    page = pdf.new_page(width, height)
-    picture = pdfium.PdfImage.new(pdf)
-    picture.set_bitmap(pdfium.PdfBitmap.from_pil(image))
-    picture.set_matrix(pdfium.PdfMatrix().scale(width, height))
-    page.insert_obj(picture)
-
-    _add_text(pdf, page, text_layer, y=112, invisible=invisible)
-    if hidden_text is not None:
-        _add_text(pdf, page, hidden_text, y=20, invisible=True)
-    page.gen_content()
-    pdf.save(path)
+    image_bytes = BytesIO()
+    image.save(image_bytes, format="PNG")
+    with pymupdf.open() as pdf:
+        page = pdf.new_page(width=width, height=height)
+        page.insert_image(page.rect, stream=image_bytes.getvalue())
+        _add_text(page, text_layer, y=112, invisible=invisible)
+        if hidden_text is not None:
+            _add_text(page, hidden_text, y=20, invisible=True)
+        pdf.save(path)
     return path
 
 
 def _add_text(
-    pdf: pdfium.PdfDocument,
-    page: pdfium.PdfPage,
-    text_layer: str,
-    *,
-    y: float,
-    invisible: bool,
+    page: pymupdf.Page, text_layer: str, *, y: float, invisible: bool
 ) -> None:
-    helvetica = pdfium_c.FPDFText_LoadStandardFont(pdf.raw, b"Helvetica")
-    text = pdfium_c.FPDFPageObj_CreateTextObj(pdf.raw, helvetica, 9.0)
-    utf16 = (text_layer + "\0").encode("utf-16-le")
-    pdfium_c.FPDFText_SetText(
-        text, ctypes.cast(ctypes.c_char_p(utf16), ctypes.POINTER(pdfium_c.FPDF_WCHAR))
+    page.insert_text(
+        (20, page.rect.height - y),
+        text_layer,
+        fontname="helv",
+        fontsize=9,
+        color=(1, 1, 1),
+        render_mode=3 if invisible else 0,
     )
-    if invisible:
-        pdfium_c.FPDFTextObj_SetTextRenderMode(
-            text, pdfium_c.FPDF_TEXTRENDERMODE_INVISIBLE
-        )
-    else:
-        # A broken layer still draws the right glyphs; white ink keeps this one
-        # from adding marks of its own to the image the OCR reads.
-        pdfium_c.FPDFPageObj_SetFillColor(text, 255, 255, 255, 255)
-    pdfium_c.FPDFPageObj_Transform(text, 1, 0, 0, 1, 20, y)
-    pdfium_c.FPDFPage_InsertObject(page.raw, text)
 
 
 def _convert(

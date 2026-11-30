@@ -335,7 +335,7 @@ def _heading_style(
 
     Weight and slant are a character-weighted vote across those cells, since a heading can mix
     fonts (a regular "1.1 " in front of a bold title). Cells without font information -- OCR
-    output, the pypdfium2 backend, or names that carry no recognizable styling -- contribute
+    output, the pymupdf backend, or names that carry no recognizable styling -- contribute
     their size but leave the heading at the regular weight, so the ranking degrades to font size.
     """
     if not item.prov:

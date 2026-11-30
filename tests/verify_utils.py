@@ -40,7 +40,7 @@ _EMBEDDED_IMAGE_DATA = re.compile(r"(data:image/[^;,]+;base64,)[A-Za-z0-9+/]+={0
 def _normalize_newlines(text: str) -> str:
     """Drop stray CR characters extracted from source documents.
 
-    Some backends (e.g. pypdfium2) carry a literal CRLF out of the PDF into item text.
+    Some backends (e.g. pymupdf) carry a literal CRLF out of the PDF into item text.
     Ground truth is stored and compared with LF only, so the exported text is normalized
     on both the generate and the verify path.
     """

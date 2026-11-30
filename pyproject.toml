@@ -93,15 +93,15 @@ extract-core = [
 # ============================================================================
 
 # --- PDF Formats ---
-format-pdf-pypdfium2 = [
-  'pypdfium2>=4.30.0,!=4.30.1,<6.0.0',
+format-pdf-pymupdf = [
+  'pymupdf>=1.28.2,<2.0.0',
 ]
 format-pdf-docling = [
   'docling-parse>=7.22.2,<8.0.0',
 ]
 
 format-pdf = [
-  'docling-slim[format-pdf-pypdfium2,format-pdf-docling]',
+  'docling-slim[format-pdf-pymupdf,format-pdf-docling]',
 ]
 
 # --- Office Formats ---
@@ -533,7 +533,6 @@ allowed-unresolved-imports = [
   "ocrmac.**",
   "onnxruntime.**",
   "pylatexenc.**",
-  "pypdfium2.**",
   "qwen_vl_utils.**",
   "scipy.**",
   "tesserocr.**",

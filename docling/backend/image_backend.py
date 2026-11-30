@@ -197,12 +197,12 @@ class _ImagePageBackend(PdfPageBackend):
 
 
 class ImageDocumentBackend(PdfDocumentBackend):
-    """Image-native backend that bypasses pypdfium2.
+    """Image-native backend that bypasses pymupdf.
 
     Notes:
         - Subclasses PdfDocumentBackend to satisfy pipeline type checks.
         - Intentionally avoids calling PdfDocumentBackend.__init__ to skip
-          the image→PDF conversion and any pypdfium2 usage.
+          the image→PDF conversion and any pymupdf usage.
         - Reads only the frame count when opened, so the page limits are
           checked before any pixel data is decoded. Each page decodes its
           frame on ``load_page`` into a separate Image object, which keeps

@@ -1,40 +1,32 @@
 # SPDX-FileCopyrightText: The Docling Contributors
 # SPDX-License-Identifier: MIT
 
-"""Read the baseline and drawn size of each character of a PDF page with PDFium.
-
-Neither PDF backend exposes these on its text cells: docling-parse character boxes follow
-each glyph's ink, and the pypdfium2 backend builds no character cells.
-"""
+"""Read visible character baselines and drawn sizes with PyMuPDF."""
 
 from __future__ import annotations
 
-import ctypes
 import importlib.util
-import math
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Union
 
 from docling_core.types.doc import Size
 
-from docling.utils.locks import pypdfium2_lock
+from docling.utils.locks import pymupdf_lock
 
 if TYPE_CHECKING:
-    import pypdfium2 as pdfium
+    import pymupdf
 
 # Characters rotated by more than this (radians) are not horizontal text.
 _MAX_HORIZONTAL_ANGLE = 0.01
-# PDF 32000 text rendering modes that paint no ink: invisible (3) and clipping only (7).
-_INVISIBLE_RENDER_MODES = frozenset({3, 7})
 
 
 @dataclass(frozen=True)
 class PdfChar:
-    """One character, in PDFium's unrotated user space (bottom-left origin)."""
+    """One character, in the unrotated crop frame (bottom-left origin)."""
 
     text: str
     # Box from the font metrics, so its height does not depend on the glyph's shape.
@@ -60,124 +52,76 @@ class PdfPageChars:
     def to_display_frame(
         self, box: tuple[float, float, float, float]
     ) -> tuple[float, float, float, float]:
-        """Map a box to the page's display frame (bottom-left origin)."""
-        # lazy import: pypdfium2 is an optional dependency
-        from docling.backend.pypdfium2_backend import _rect_to_display_frame
+        left, bottom, right, top = box
+        width, height = self.display_size.width, self.display_size.height
+        if self.rotation == 90:
+            return bottom, height - right, top, height - left
+        if self.rotation == 180:
+            return width - right, height - top, width - left, height - bottom
+        if self.rotation == 270:
+            return width - top, left, width - bottom, right
+        return box
 
-        return _rect_to_display_frame(
-            box, self.rotation, self.display_size, self.origin
-        )
 
-
-def pypdfium2_available() -> bool:
-    """Tell whether pypdfium2, an optional dependency, is installed."""
-    return importlib.util.find_spec("pypdfium2") is not None
+def pymupdf_available() -> bool:
+    """Tell whether the PDF rendering extra is installed."""
+    return importlib.util.find_spec("pymupdf") is not None
 
 
 @contextmanager
 def open_pdf(
     path_or_stream: Union[Path, BytesIO], password: Optional[str] = None
-) -> Iterator[pdfium.PdfDocument]:
-    """Open a PDF with PDFium for the duration of the block."""
-    import pypdfium2 as pdfium
+) -> Iterator[pymupdf.Document]:
+    import pymupdf
 
-    source = (
-        path_or_stream.getvalue()
-        if isinstance(path_or_stream, BytesIO)
-        else path_or_stream
-    )
-    with pypdfium2_lock:
-        pdf = pdfium.PdfDocument(source, password=password)
+    with pymupdf_lock:
+        pdf = (
+            pymupdf.open(stream=path_or_stream.getvalue(), filetype="pdf")
+            if isinstance(path_or_stream, BytesIO)
+            else pymupdf.open(path_or_stream)
+        )
+        if pdf.needs_pass and not pdf.authenticate(password or ""):
+            pdf.close()
+            raise ValueError("PDF password is missing or incorrect")
     try:
         yield pdf
     finally:
-        with pypdfium2_lock:
+        with pymupdf_lock:
             pdf.close()
 
 
-def read_page_chars(pdf: pdfium.PdfDocument, page_index: int) -> PdfPageChars:
-    """Return the characters of a page (0-based), in content order."""
-    import pypdfium2.raw as pdfium_c
+def read_page_chars(pdf: pymupdf.Document, page_index: int) -> PdfPageChars:
+    """Return unrotated baselines; transform only boxes used for provenance."""
+    import pymupdf
 
-    with pypdfium2_lock:
+    chars = []
+    with pymupdf_lock:
         page = pdf[page_index]
-        try:
-            width, height = page.get_size()
-            rotation = page.get_rotation()
-            left_x, bottom_y = page.get_bbox()[:2]
-            text_page = page.get_textpage()
-            try:
-                chars = _read_chars(text_page.raw, text_page.count_chars(), pdfium_c)
-            finally:
-                text_page.close()
-        finally:
-            page.close()
-    return PdfPageChars(
-        chars=chars,
-        rotation=rotation,
-        display_size=Size(width=width, height=height),
-        origin=(left_x, bottom_y),
-    )
-
-
-def _read_chars(raw, count: int, pdfium_c) -> list[PdfChar]:
-    box = pdfium_c.FS_RECTF()
-    matrix = pdfium_c.FS_MATRIX()
-    origin_x, origin_y = ctypes.c_double(), ctypes.c_double()
-    chars: list[PdfChar] = []
-    for index in range(count):
-        code = pdfium_c.FPDFText_GetUnicode(raw, index)
-        if code <= 0 or not pdfium_c.FPDFText_GetLooseCharBox(raw, index, box):
-            continue
-        # Invisible text, such as an OCR layer over a scan, follows the scanned lines
-        # and not a typeset baseline.
-        text_object = pdfium_c.FPDFText_GetTextObject(raw, index)
-        if (
-            text_object
-            and pdfium_c.FPDFTextObj_GetTextRenderMode(text_object)
-            in _INVISIBLE_RENDER_MODES
-        ):
-            continue
-        if not pdfium_c.FPDFText_GetCharOrigin(raw, index, origin_x, origin_y):
-            continue
-        if 0xDC00 <= code <= 0xDFFF and chars and _is_high_surrogate(chars[-1]):
-            # Where wchar_t is 16 bits, PDFium splits a character beyond the BMP (a math
-            # italic x) into a surrogate pair; join the halves.
-            high = chars.pop()
-            chars.append(
-                replace(
-                    high,
-                    text=chr(
-                        0x10000 + ((ord(high.text) - 0xD800) << 10) + (code - 0xDC00)
-                    ),
-                    right=max(high.right, box.right),
-                    top=max(high.top, box.top),
+        height = page.cropbox.height
+        for span in page.get_texttrace():
+            if span["type"] == 3 or span["opacity"] == 0:
+                continue
+            horizontal = (
+                abs(span["dir"][1]) < _MAX_HORIZONTAL_ANGLE and span["dir"][0] > 0
+            )
+            for code, glyph, baseline, bounds in span["chars"]:
+                rect = pymupdf.Rect(bounds)
+                point = pymupdf.Point(baseline)
+                chars.append(
+                    PdfChar(
+                        text=chr(code),
+                        left=rect.x0,
+                        right=rect.x1,
+                        top=height - rect.y0,
+                        bottom=height - rect.y1,
+                        baseline=height - point.y,
+                        size=span["size"],
+                        horizontal=horizontal,
+                    )
                 )
-            )
-            continue
-        size = float(pdfium_c.FPDFText_GetFontSize(raw, index))
-        if pdfium_c.FPDFText_GetMatrix(raw, index, matrix):
-            size *= math.sqrt(abs(matrix.a * matrix.d - matrix.b * matrix.c))
-        angle = float(pdfium_c.FPDFText_GetCharAngle(raw, index))
-        chars.append(
-            PdfChar(
-                text=chr(code),
-                left=box.left,
-                bottom=box.bottom,
-                right=box.right,
-                top=box.top,
-                baseline=origin_y.value,
-                size=size,
-                horizontal=0 <= angle <= _MAX_HORIZONTAL_ANGLE
-                or abs(angle - 2 * math.pi) <= _MAX_HORIZONTAL_ANGLE,
-            )
+        return PdfPageChars(
+            chars=chars,
+            rotation=page.rotation,
+            display_size=Size(width=page.rect.width, height=page.rect.height),
+            origin=(0, 0),
         )
-    # A half of a surrogate pair left on its own comes from a broken ToUnicode map.
-    return [
-        replace(c, text="\ufffd") if 0xD800 <= ord(c.text) <= 0xDFFF else c
-        for c in chars
-    ]
-
-
-def _is_high_surrogate(char: PdfChar) -> bool:
-    return 0xD800 <= ord(char.text) <= 0xDBFF

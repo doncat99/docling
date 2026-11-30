@@ -1355,7 +1355,7 @@ def convert(  # noqa: C901
         typer.Option(
             ...,
             help="The PDF backend to use.",
-            metavar="[pypdfium2|docling_parse]",
+            metavar="[pymupdf|docling_parse]",
         ),
     ] = PdfBackend.THREADED_DOCLING_PARSE,
     pdf_password: Annotated[
@@ -1594,14 +1594,14 @@ def convert(  # noqa: C901
 
     # Heavy backend/converter/pipeline imports are deferred to here so the CLI
     # (and `convert-remote`) stay importable without the local PDF stack
-    # (pypdfium2 / docling_parse). Only local `convert` needs them.
+    # (pymupdf / docling_parse). Only local `convert` needs them.
     from docling.backend.docling_parse_backend import (
         ThreadedDoclingParseDocumentBackend,
     )
     from docling.backend.image_backend import ImageDocumentBackend
     from docling.backend.mets_gbs_backend import MetsGbsDocumentBackend
     from docling.backend.pdf_backend import PdfDocumentBackend
-    from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+    from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
     from docling.document_converter import (
         AudioFormatOption,
         DocumentConverter,
@@ -1641,8 +1641,8 @@ def convert(  # noqa: C901
                     ),
                 ),
             )
-        if selected_backend == PdfBackend.PYPDFIUM2:
-            return PyPdfiumDocumentBackend, PdfBackendOptions(password=password)
+        if selected_backend == PdfBackend.PYMUPDF:
+            return PyMuPdfDocumentBackend, PdfBackendOptions(password=password)
         raise RuntimeError(f"Unexpected PDF backend type {selected_backend}")
 
     log_format = "%(asctime)s\t%(levelname)s\t%(name)s: %(message)s"
@@ -2033,7 +2033,7 @@ def convert(  # noqa: C901
                     headers_allowed_origins=html_image_headers_origins or None,
                 )
 
-            # Use image-native backend for IMAGE to avoid pypdfium2 locking
+            # Use image-native backend for IMAGE to avoid pymupdf locking
             image_format_option = PdfFormatOption(
                 pipeline_cls=pipeline_cls,
                 pipeline_options=pipeline_options,

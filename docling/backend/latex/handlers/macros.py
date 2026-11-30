@@ -38,6 +38,7 @@ from docling.backend.latex.utils.encoding import decode_latex_content
 from docling.backend.latex.utils.latex_context import LATEX_CONTEXT_DB
 from docling.backend.latex.utils.text import iter_child_nodelists
 from docling.backend.utils.image import normalize_image_for_png
+from docling.utils.pdf_render import render_pdf_page
 
 if TYPE_CHECKING:
     from typing import Any
@@ -56,22 +57,22 @@ except ImportError:
 
 _log = logging.getLogger(__name__)
 
-# pypdfium2 ships with the PDF extras, not with format-latex. Only \includegraphics
+# PyMuPDF ships with the PDF extras, not with format-latex. Only \includegraphics
 # of a .pdf file needs it, so guard the import and report it on that path instead
 # of breaking every LaTeX conversion at import time.
 # See https://github.com/docling-project/docling/issues/3613.
-_PYPDFIUM2_AVAILABLE: bool = False
-_PYPDFIUM2_IMPORT_ERROR: ImportError | None = None
+_PYMUPDF_AVAILABLE: bool = False
+_PYMUPDF_IMPORT_ERROR: ImportError | None = None
 try:  # pragma: no cover - import-time guard
-    import pypdfium2
+    import pymupdf
 
-    _PYPDFIUM2_AVAILABLE = True
+    _PYMUPDF_AVAILABLE = True
 except ImportError as e:  # pragma: no cover - import-time guard
-    _PYPDFIUM2_IMPORT_ERROR = e
+    _PYMUPDF_IMPORT_ERROR = e
 
-_PYPDFIUM2_INSTALL_HINT = (
-    "The 'pypdfium2' package is required to embed PDF images from LaTeX "
-    "sources. Install it with `pip install 'docling-slim[format-pdf-pypdfium2]'`."
+_PYMUPDF_INSTALL_HINT = (
+    "The 'PyMuPDF' package is required to embed PDF images from LaTeX "
+    "sources. Install it with `pip install 'docling-slim[format-pdf-pymupdf]'`."
 )
 
 
@@ -603,15 +604,11 @@ class MacroHandlerMixin:
                         if img_full_path.exists():
                             suffix = img_full_path.suffix.lower()
                             if suffix == ".pdf":
-                                if not _PYPDFIUM2_AVAILABLE:
+                                if not _PYMUPDF_AVAILABLE:
                                     raise ImportError(
-                                        _PYPDFIUM2_INSTALL_HINT
-                                    ) from _PYPDFIUM2_IMPORT_ERROR
-                                pdf = pypdfium2.PdfDocument(img_full_path)
-                                page = pdf[0]
-                                pil_image = page.render(scale=2).to_pil()
-                                page.close()
-                                pdf.close()
+                                        _PYMUPDF_INSTALL_HINT
+                                    ) from _PYMUPDF_IMPORT_ERROR
+                                pil_image = render_pdf_page(img_full_path, scale=2)
                                 dpi = 144
                                 _log.debug(
                                     f"Rendered PDF image {img_path}: {pil_image.size}"

@@ -1,12 +1,13 @@
 # SPDX-FileCopyrightText: The Docling Contributors
 # SPDX-License-Identifier: MIT
 
-"""The pypdfium2 backend restores the hyphen PDFium reports as a control code.
+"""Text cells of the pymupdf backend keep the letters of adjacent lines out.
 
-PDFium has no character for a hyphen that ends a line: FPDFText_GetUnicode
-returns STX (U+0002) and FPDFText_GetText returns U+FFFE. The glyph on the page
-is the hyphen, so the text of a cell must show it. Without the restore the
-control code reaches the export, where XML 1.0 forbids it.
+PyMuPDF selects every character whose box touches a query rect. With solid
+leading (line spacing equal to the font size), the descenders of one line reach
+into the box of the next line, and the accents on its capitals reach back up.
+The fixture sets two Polish lines in this way: "p" and "y" hang below the first
+line, and the acute accents of "Ó" rise above the second.
 
 The fixture is built as raw PDF bytes, so the test needs no models and no extra
 dependency.
@@ -14,18 +15,13 @@ dependency.
 
 from pathlib import Path
 
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.document import InputDocument
 
 FONT_SIZE = 24
-# The first line ends in a hyphen: PDFium treats it as a line-final hyphen and
-# reports the control code instead of the glyph.
-LINES = (
-    (b"Completion is 30 June; the long-", 700),
-    (b"stop date is 30 September.", 676),
-)
-EXPECTED_LINES = ["Completion is 30 June; the long-", "stop date is 30 September."]
+# Text (WinAnsi, \323 is "Ó") and baseline of each line, FONT_SIZE apart.
+LINES = ((b"Odpady wystawiamy", 700), (b"ODBI\\323R ODPAD\\323W", 676))
 
 
 def _build_pdf() -> bytes:
@@ -60,21 +56,22 @@ def _build_pdf() -> bytes:
     return bytes(out)
 
 
-def test_text_cells_restore_the_hyphen_of_a_line_final_glyph(tmp_path: Path) -> None:
-    pdf_path = tmp_path / "line_final_hyphen.pdf"
+def test_text_cells_do_not_take_letters_of_adjacent_lines(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "solid_leading.pdf"
     pdf_path.write_bytes(_build_pdf())
     in_doc = InputDocument(
         path_or_stream=pdf_path,
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
     )
     page_backend = in_doc._backend.load_page(0)
 
     cells = list(page_backend.get_text_cells())
 
-    # The line that ends in the hyphen must carry the hyphen, not U+0002.
-    assert [cell.text.strip() for cell in cells] == EXPECTED_LINES
-    assert cells[0].orig.strip() == EXPECTED_LINES[0]
-    # The table code path reads the text of a rect straight from PDFium.
-    text_in_rect = page_backend.get_text_in_rect(cells[0].rect.to_bounding_box())
-    assert text_in_rect == EXPECTED_LINES[0]
+    # Native em boxes touch for this tightly set fixture.
+    first_line, second_line = (cell.rect.to_bounding_box() for cell in cells)
+    assert first_line.b == second_line.t
+    assert [cell.text.strip() for cell in cells] == [
+        "Odpady wystawiamy",
+        "ODBIÓR ODPADÓW",
+    ]

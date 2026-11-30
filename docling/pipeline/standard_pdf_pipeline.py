@@ -918,7 +918,7 @@ class StandardPdfPipeline(ConvertPipeline):
         iter_pages/get_size), that thread will be abandoned after a brief wait
         (`PdfPipelineOptions.stage_shutdown_timeout_seconds`, 15s by default) during cleanup.
         The thread continues running until the blocking call completes, potentially holding
-        resources (e.g., pypdfium2_lock).
+        resources (e.g., pymupdf_lock).
         """
         run_id = next(self._run_seq)
         assert isinstance(conv_res.input._backend, PdfDocumentBackend)

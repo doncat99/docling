@@ -12,7 +12,7 @@ from matplotlib.figure import Figure
 from docling.backend.docling_parse_backend import (
     ThreadedDoclingParseDocumentBackend,
 )
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.backend_options import (
     PdfBackendOptions,
     ThreadedDoclingParseBackendOptions,
@@ -65,12 +65,12 @@ def test_threaded_pipeline_multiple_documents():
     assert all(r.status == ConversionStatus.SUCCESS for r in results)
 
 
-def test_threaded_pipeline_with_pypdfium_backend():
+def test_threaded_pipeline_with_pypymupdf_backend():
     converter = DocumentConverter(
         format_options={
             InputFormat.PDF: PdfFormatOption(
                 pipeline_cls=StandardPdfPipeline,
-                backend=PyPdfiumDocumentBackend,
+                backend=PyMuPdfDocumentBackend,
                 pipeline_options=ThreadedPdfPipelineOptions(
                     do_table_structure=False,
                     do_ocr=False,
@@ -85,7 +85,7 @@ def test_threaded_pipeline_with_pypdfium_backend():
         assert result.status == ConversionStatus.SUCCESS, f"iteration {i} failed"
 
 
-def test_threaded_docling_parse_table_matches_pypdfium(tmp_path: Path):
+def test_threaded_docling_parse_table_matches_pymupdf(tmp_path: Path):
     """Both PDF backends must preserve the table from issue #3512."""
     pdf_path = tmp_path / "table_repro.pdf"
     rows = [
@@ -118,7 +118,7 @@ def test_threaded_docling_parse_table_matches_pypdfium(tmp_path: Path):
 
     documents = []
     backend_configs = [
-        (PyPdfiumDocumentBackend, PdfBackendOptions()),
+        (PyMuPdfDocumentBackend, PdfBackendOptions()),
         (
             ThreadedDoclingParseDocumentBackend,
             ThreadedDoclingParseBackendOptions(parser_threads=1),
@@ -148,11 +148,11 @@ def test_threaded_docling_parse_table_matches_pypdfium(tmp_path: Path):
             cell.text.strip() for cell in document.tables[0].data.table_cells
         ] == expected_cells
 
-    pypdfium_document, threaded_document = documents
-    assert pypdfium_document.tables[0].data.num_rows == (
+    pymupdf_document, threaded_document = documents
+    assert pymupdf_document.tables[0].data.num_rows == (
         threaded_document.tables[0].data.num_rows
     )
-    assert pypdfium_document.tables[0].data.num_cols == (
+    assert pymupdf_document.tables[0].data.num_cols == (
         threaded_document.tables[0].data.num_cols
     )
 

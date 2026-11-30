@@ -1354,7 +1354,7 @@ class PdfBackend(str, Enum):
     and quality requirements.
 
     Attributes:
-        PYPDFIUM2: Standard PDF parser using PyPDFium2 library. Fast and
+        PYMUPDF: Standard PDF parser using PyMuPDF library. Fast and
             reliable for basic text extraction.
         DOCLING_PARSE: Deprecated. Maps to `THREADED_DOCLING_PARSE`.
         THREADED_DOCLING_PARSE: Threaded Docling Parse backend optimized for
@@ -1365,7 +1365,7 @@ class PdfBackend(str, Enum):
         DLPARSE_V4: Deprecated. Maps to `THREADED_DOCLING_PARSE`.
     """
 
-    PYPDFIUM2 = "pypdfium2"
+    PYMUPDF = "pymupdf"
     THREADED_DOCLING_PARSE = "docling_parse"  # we use `docling_parse` as a short hand for the `threaded_docling_parse` (pointing to DoclingThreadedPdfParser). We do not support the single threaded DoclingPdfParser (the original `docling_parse`) from docling-parse!
 
     # Deprecated - these map to THREADED_DOCLING_PARSE
@@ -2170,8 +2170,8 @@ class ScriptPositionOptions(BaseModel):
     item holding them keeps its place, and its text moves into an inline group of runs.
 
     Notes:
-        - Character positions are read with pypdfium2 whichever backend parsed the page; the
-          step is skipped with a warning when pypdfium2 is not installed.
+        - Character positions are read with pymupdf whichever backend parsed the page; the
+          step is skipped with a warning when pymupdf is not installed.
         - Body text, list items and footnotes are handled; headings, captions, tables, code,
           formulas, OCR text and invisible text (such as an OCR layer over a scan) are left
           unchanged.

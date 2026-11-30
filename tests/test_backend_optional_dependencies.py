@@ -60,7 +60,7 @@ def _run_with_blocked_module(
         "openpyxl",
         "pylatexenc",
         "bs4",
-        "pypdfium2",
+        "pymupdf",
         "docling_parse",
     ],
 )
@@ -220,27 +220,33 @@ def test_lightonocr_parser_reports_missing_markdown_dependency() -> None:
 def test_service_client_imports_without_pdf_pipeline_dependency() -> None:
     # The service client reaches docling.utils.pdf_outline (via noop_backend ->
     # datamodel.document, which needs only the _PdfOutlineItem model), so a
-    # module-level pypdfium2 import there breaks `import docling.service_client`
+    # module-level pymupdf import there breaks `import docling.service_client`
     # on any slim install that omits the PDF pipeline. Guard the deferred import.
     result = _run_with_blocked_module(
-        "pypdfium2",
+        "pymupdf",
         "import docling.service_client\n"
         "from docling.datamodel.service.options import ConvertDocumentsOptions\n",
     )
     assert result.returncode == 0, result.stderr
 
 
-def test_docling_parse_backend_operates_without_pypdfium2() -> None:
+@pytest.mark.parametrize(
+    ("backend_module", "backend_class"),
+    [
+        ("docling_parse_backend", "ThreadedDoclingParseDocumentBackend"),
+        ("pymupdf_backend", "PyMuPdfDocumentBackend"),
+    ],
+)
+def test_pdf_backends_operate_without_pypdfium2(backend_module, backend_class) -> None:
     sample = Path(__file__).parent / "data" / "pdf" / "bookmark_sample.pdf"
     body = (
         "from pathlib import Path\n"
-        "from docling.backend.docling_parse_backend import "
-        "ThreadedDoclingParseDocumentBackend\n"
+        f"from docling.backend.{backend_module} import {backend_class}\n"
         "from docling.datamodel.base_models import InputFormat\n"
         "from docling.datamodel.document import InputDocument\n"
         f"path = Path({str(sample)!r})\n"
         "in_doc = InputDocument(path_or_stream=path, format=InputFormat.PDF, "
-        "backend=ThreadedDoclingParseDocumentBackend)\n"
+        f"backend={backend_class})\n"
         "backend = in_doc._backend\n"
         "page = next(backend.iter_pages())\n"
         "assert page.get_page_image().width > 0\n"
@@ -281,13 +287,13 @@ def test_docling_parse_backend_operates_without_pypdfium2() -> None:
         ),
     ],
 )
-def test_office_and_latex_backends_convert_without_pypdfium2(
+def test_office_and_latex_backends_convert_without_pymupdf(
     backend_import: str,
     backend_class: str,
     sample: Path,
     fmt: str,
 ) -> None:
-    # pypdfium2 ships with the PDF extras, and these backends need it only to
+    # pymupdf ships with the PDF extras, and these backends need it only to
     # rasterize embedded charts and EMF/WMF pictures. Text, tables, and chart
     # data must still convert without it, the way they do when LibreOffice is
     # absent.
@@ -303,14 +309,14 @@ def test_office_and_latex_backends_convert_without_pypdfium2(
         "assert doc.texts or doc.tables\n"
     )
 
-    result = _run_with_blocked_module("pypdfium2", body)
+    result = _run_with_blocked_module("pymupdf", body)
 
     assert result.returncode == 0, result.stderr
 
 
-def test_powerpoint_uses_shared_pypdfium2_guard() -> None:
+def test_powerpoint_uses_shared_pymupdf_guard() -> None:
     # PowerPoint used to gate the shared converter factory behind its own
-    # pypdfium2 import. On slim installs that bypassed the factory entirely, so
+    # pymupdf import. On slim installs that bypassed the factory entirely, so
     # users never saw its actionable install hint. Multiple backend instances
     # must now reach the shared guard while the warning is still emitted once.
     body = (
@@ -325,10 +331,10 @@ def test_powerpoint_uses_shared_pypdfium2_guard() -> None:
         "    assert backend._get_libreoffice_converter() is None\n"
     )
 
-    result = _run_with_blocked_module("pypdfium2", body)
+    result = _run_with_blocked_module("pymupdf", body)
 
     assert result.returncode == 0, result.stderr
-    assert result.stderr.count("format-pdf-pypdfium2") == 1, result.stderr
+    assert result.stderr.count("format-pdf-pymupdf") == 1, result.stderr
 
 
 def test_converter_constructs_without_chart_extraction_dependency() -> None:

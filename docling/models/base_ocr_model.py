@@ -71,7 +71,7 @@ def _empty_segmented_page(page: Page) -> SegmentedPdfPage:
     # rotation. No PdfPageBackend currently exposes rotation (or the individual
     # crop/media/art/bleed/trim boxes) without triggering content decoding --
     # the very work skip_cell_extraction exists to avoid. Left for future work:
-    # add a cheap PdfPageBackend.get_page_geometry() primitive (pypdfium2:
+    # add a cheap PdfPageBackend.get_page_geometry() primitive (pymupdf:
     # ppage.get_rotation() plus the existing get_pdf_page_geometry() helper;
     # docling-parse sync/threaded: page_decoder.get_page_dimension()) and
     # source the dimension from it here.
@@ -165,7 +165,7 @@ class BaseOcrModel(BasePageModel, BaseModelWithOptions):
 
     # A rule, an underline or a table border is at least this many times longer than it
     # is thick; anything stubbier may be part of an outlined glyph. Measured on the test
-    # fixtures: a 0.8pt rule reports 145:1 stroked and 287:1 filled (pypdfium2 inflates
+    # fixtures: a 0.8pt rule reports 145:1 stroked and 287:1 filled (pymupdf inflates
     # the stroke to 2pt thick), while vector letterforms report 1.3:1 to 6:1 whether
     # drawn filled or stroked, and a rule merged with the glyph it crosses reports 2.6:1.
     RULE_LIKE_ASPECT_RATIO = 12.0

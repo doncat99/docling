@@ -14,7 +14,7 @@ from docling.backend.docling_parse_backend import (
     ThreadedDoclingParseDocumentBackend,
 )
 from docling.backend.pdf_backend import PdfPageBackend
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.accelerator_options import AcceleratorOptions
 from docling.datamodel.base_models import (
     Cluster,
@@ -85,7 +85,7 @@ def _load_first_page(backend_cls):
     "backend_cls",
     [
         ThreadedDoclingParseDocumentBackend,
-        PyPdfiumDocumentBackend,
+        PyMuPdfDocumentBackend,
     ],
 )
 def test_invisible_text_still_needs_ocr(backend_cls):

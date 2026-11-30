@@ -7,9 +7,9 @@ import pytest
 from docling_core.types.doc import BoundingBox, CoordOrigin
 
 from docling.backend.docling_parse_backend import ThreadedDoclingParseDocumentBackend
-from docling.backend.pypdfium2_backend import (
-    PyPdfiumDocumentBackend,
-    PyPdfiumPageBackend,
+from docling.backend.pymupdf_backend import (
+    PyMuPdfDocumentBackend,
+    PyMuPdfPageBackend,
 )
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.document import InputDocument
@@ -28,7 +28,7 @@ def _get_backend(pdf_doc):
     in_doc = InputDocument(
         path_or_stream=pdf_doc,
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
     )
 
     doc_backend = in_doc._backend
@@ -43,7 +43,7 @@ def test_get_text_from_rect_rotated():
     doc_converter = DocumentConverter(
         format_options={
             InputFormat.PDF: PdfFormatOption(
-                pipeline_options=pipeline_options, backend=PyPdfiumDocumentBackend
+                pipeline_options=pipeline_options, backend=PyMuPdfDocumentBackend
             )
         }
     )
@@ -60,7 +60,7 @@ def test_text_cell_counts():
     for page_index in range(doc_backend.page_count()):
         last_cell_count = None
         for i in range(10):
-            page_backend: PyPdfiumPageBackend = doc_backend.load_page(0)
+            page_backend: PyMuPdfPageBackend = doc_backend.load_page(0)
             cells = list(page_backend.get_text_cells())
 
             if last_cell_count is None:
@@ -75,20 +75,20 @@ def test_text_cell_counts():
 
 def test_get_text_from_rect(test_doc_path):
     doc_backend = _get_backend(test_doc_path)
-    page_backend: PyPdfiumPageBackend = doc_backend.load_page(0)
+    page_backend: PyMuPdfPageBackend = doc_backend.load_page(0)
 
     # Get the title text of the DocLayNet paper
     textpiece = page_backend.get_text_in_rect(
         bbox=BoundingBox(l=102, t=77, r=511, b=124)
     )
-    ref = "DocLayNet: A Large Human-Annotated Dataset for\r\nDocument-Layout Analysis"
+    ref = "DocLayNet: A Large Human-Annotated Dataset for\nDocument-Layout Analysis"
 
     assert textpiece.strip() == ref
 
 
 def test_crop_page_image(test_doc_path):
     doc_backend = _get_backend(test_doc_path)
-    page_backend: PyPdfiumPageBackend = doc_backend.load_page(0)
+    page_backend: PyMuPdfPageBackend = doc_backend.load_page(0)
 
     # Crop out "Figure 1" from the DocLayNet paper
     page_backend.get_page_image(
@@ -106,7 +106,7 @@ def test_merge_row():
     pdf_doc = Path("./tests/data/pdf/sources/multi_page.pdf")
 
     doc_backend = _get_backend(pdf_doc)
-    page_backend: PyPdfiumPageBackend = doc_backend.load_page(4)
+    page_backend: PyMuPdfPageBackend = doc_backend.load_page(4)
     cell = page_backend.get_text_cells()[0]
 
     assert (
@@ -115,11 +115,11 @@ def test_merge_row():
     )
 
 
-def test_pdfium_shape_regions_approximate_docling_parse():
+def test_pymupdf_shape_regions_approximate_docling_parse():
     """The bounds-based approximation must agree with the docling-parse decoder."""
     pdf_doc = Path("./tests/data/pdf/sources/2305.03393v1-pg9.pdf")
 
-    pdfium_backend = _get_backend(pdf_doc)
+    pymupdf_backend = _get_backend(pdf_doc)
     parse_in_doc = InputDocument(
         path_or_stream=pdf_doc,
         format=InputFormat.PDF,
@@ -128,32 +128,32 @@ def test_pdfium_shape_regions_approximate_docling_parse():
     parse_backend = parse_in_doc._backend
 
     try:
-        pdfium_regions = pdfium_backend.load_page(
+        pymupdf_regions = pymupdf_backend.load_page(
             0
         ).get_connected_shape_bounding_boxes()
         parse_regions = next(
             iter(parse_backend.iter_pages())
         ).get_connected_shape_bounding_boxes()
 
-        assert len(pdfium_regions) == len(parse_regions) == 1
-        for pdfium_side, parse_side in zip(
-            pdfium_regions[0].as_tuple(), parse_regions[0].as_tuple()
+        assert len(pymupdf_regions) == len(parse_regions) == 1
+        for pymupdf_side, parse_side in zip(
+            pymupdf_regions[0].as_tuple(), parse_regions[0].as_tuple()
         ):
-            # pypdfium2 reports painted bounds, docling-parse the geometric path, so the
+            # pymupdf reports painted bounds, docling-parse the geometric path, so the
             # two differ by roughly the stroke width.
-            assert pdfium_side == pytest.approx(parse_side, abs=1.0)
+            assert pymupdf_side == pytest.approx(parse_side, abs=1.0)
     finally:
-        pdfium_backend.unload()
+        pymupdf_backend.unload()
         parse_backend.unload()
 
 
-def test_pdfium_intersects_only_where_content_is():
+def test_pymupdf_intersects_only_where_content_is():
     """`has_content_in` must discriminate between the ruled table and a blank margin."""
     pdf_doc = Path("./tests/data/pdf/sources/2305.03393v1-pg9.pdf")
 
     doc_backend = _get_backend(pdf_doc)
     try:
-        page_backend: PyPdfiumPageBackend = doc_backend.load_page(0)
+        page_backend: PyMuPdfPageBackend = doc_backend.load_page(0)
 
         blank_margin = BoundingBox(
             l=0, t=0, r=20, b=20, coord_origin=CoordOrigin.TOPLEFT
@@ -168,11 +168,11 @@ def test_pdfium_intersects_only_where_content_is():
         doc_backend.unload()
 
 
-def test_pdfium_intersects_ignores_invisible_text():
+def test_pymupdf_intersects_ignores_invisible_text():
     """Text drawn with rendering mode 3 paints nothing, so it must not count as content."""
     doc_backend = _get_backend(Path("./tests/data/pdf/invisible_text_layer.pdf"))
     try:
-        page_backend: PyPdfiumPageBackend = doc_backend.load_page(0)
+        page_backend: PyMuPdfPageBackend = doc_backend.load_page(0)
 
         visible_line = BoundingBox(
             l=60, t=70, r=400, b=110, coord_origin=CoordOrigin.TOPLEFT
@@ -227,33 +227,28 @@ def _build_multi_object_pdf(n_paths: int = 40) -> bytes:
     return out
 
 
-def test_pdfium_object_index_built_once_per_type(tmp_path, monkeypatch):
+def test_pymupdf_object_index_built_once_per_type(tmp_path, monkeypatch):
     """Each page-object type is walked at most once per page, however often
     ``has_content_in`` is called (once per layout cluster), and a type nobody asks
-    for is never walked. Records the ``filter`` of every underlying pypdfium2 object
+    for is never walked. Records the ``filter`` of every underlying pymupdf object
     enumeration."""
-    import pypdfium2 as pdfium
-    import pypdfium2.raw as pdfium_c
+    import pymupdf
 
     pdf_path = tmp_path / "multi_object.pdf"
     pdf_path.write_bytes(_build_multi_object_pdf(40))
+    walks: list[str] = []
+    for name in ("get_drawings", "get_image_info", "get_texttrace"):
+        original = getattr(pymupdf.Page, name)
 
-    original_get_objects = pdfium.PdfPage.get_objects
-    walks: list = []
+        def record(self, *args, _original=original, _name=name, **kwargs):
+            walks.append(_name)
+            return _original(self, *args, **kwargs)
 
-    def recording_get_objects(self, *args, **kwargs):
-        # ``get_objects`` recurses into form XObjects through this same method;
-        # only the top-level call (no ``form``) counts as a page walk.
-        if kwargs.get("form") is None:
-            filt = args[0] if args else kwargs.get("filter")
-            walks.append(tuple(filt or ()))
-        return original_get_objects(self, *args, **kwargs)
-
-    monkeypatch.setattr(pdfium.PdfPage, "get_objects", recording_get_objects)
+        monkeypatch.setattr(pymupdf.Page, name, record)
 
     doc_backend = _get_backend(pdf_path)
     try:
-        page_backend: PyPdfiumPageBackend = doc_backend.load_page(0)
+        page_backend: PyMuPdfPageBackend = doc_backend.load_page(0)
 
         content = BoundingBox(
             l=10, t=50, r=250, b=250, coord_origin=CoordOrigin.TOPLEFT
@@ -271,17 +266,11 @@ def test_pdfium_object_index_built_once_per_type(tmp_path, monkeypatch):
         page_backend.get_connected_shape_bounding_boxes()
 
         # One walk for paths, one for images; chars were never requested.
-        assert sorted(walks) == sorted(
-            [(pdfium_c.FPDF_PAGEOBJ_PATH,), (pdfium_c.FPDF_PAGEOBJ_IMAGE,)]
-        ), f"page-object walks: {walks}"
-
-        # The first request for chars adds exactly one text walk, and no more after.
+        assert sorted(walks) == ["get_drawings", "get_image_info"]
         assert page_backend.has_content_in(bbox=blank, chars=True) is False
         assert page_backend.has_content_in(bbox=content, chars=True) is True
-        assert walks.count((pdfium_c.FPDF_PAGEOBJ_TEXT,)) == 1, (
-            f"page-object walks: {walks}"
-        )
-        assert len(walks) == 3, f"page-object walks: {walks}"
+        assert walks.count("get_texttrace") == 1
+        assert len(walks) == 3
     finally:
         doc_backend.unload()
 
@@ -291,7 +280,7 @@ def test_extract_single_embedded_image():
         Path("tests/data/pdf/sources/picture_classification.pdf")
     )
     try:
-        page_backend: PyPdfiumPageBackend = doc_backend.load_page(0)
+        page_backend: PyMuPdfPageBackend = doc_backend.load_page(0)
         bitmap_bbox = next(iter(page_backend.get_bitmap_rects()))
 
         image = page_backend.get_embedded_image(bitmap_bbox)
@@ -305,7 +294,7 @@ def test_extract_single_embedded_image():
 def test_reject_embedded_image_with_overlapping_page_content():
     doc_backend = _get_backend(Path("tests/data/pdf/sources/amt_handbook_sample.pdf"))
     try:
-        page_backend: PyPdfiumPageBackend = doc_backend.load_page(0)
+        page_backend: PyMuPdfPageBackend = doc_backend.load_page(0)
         bitmap_bbox = next(iter(page_backend.get_bitmap_rects()))
 
         assert page_backend.get_embedded_image(bitmap_bbox) is None

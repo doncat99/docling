@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: The Docling Contributors
 # SPDX-License-Identifier: MIT
 
-"""A punctuation run of the pypdfium2 backend joins its word without a space.
+"""A punctuation run of the pymupdf backend joins its word without a space.
 
-PDFium gives a full stop set as its own text run a tight glyph box on the
+PyMuPDF gives a full stop set as its own text run a tight glyph box on the
 baseline, well below the top of the line. The fixture sets an italic phrase
 followed by a roman stop, as legal text does with Latin phrases.
 
@@ -13,7 +13,7 @@ dependency.
 
 from pathlib import Path
 
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.document import InputDocument
 
@@ -59,7 +59,7 @@ def test_punctuation_run_joins_its_word(tmp_path: Path) -> None:
     in_doc = InputDocument(
         path_or_stream=pdf_path,
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
     )
     page_backend = in_doc._backend.load_page(0)
 

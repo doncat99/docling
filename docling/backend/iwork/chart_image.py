@@ -9,7 +9,7 @@ no picture to extract and none LibreOffice can make out of the ``.key`` itself.
 What LibreOffice can draw is an Office chart, which is how the Office backends
 render theirs, so the chart is rebuilt from the data read out of the document as
 a DrawingML chart on a page of its own, and rendered along the route those
-backends take: to PDF with LibreOffice, to pixels with pypdfium2, and cropped to
+backends take: to PDF with LibreOffice, to pixels with PyMuPDF, and cropped to
 what was drawn.
 
 The page is a Word document of five small parts, written here rather than with
@@ -37,11 +37,12 @@ from PIL import Image
 
 from docling.backend.docx.drawingml.utils import crop_whitespace
 from docling.backend.iwork.content import Chart, ChartKind, ChartSeries, Geometry
+from docling.utils.pdf_render import render_pdf_page
 
 _log = logging.getLogger(__name__)
 
 try:  # pragma: no cover - import-time guard
-    import pypdfium2
+    import pymupdf
 except ImportError:  # pragma: no cover - import-time guard
     pass
 
@@ -221,11 +222,7 @@ def render_chart(
         if not output_path.exists():
             _log.debug("LibreOffice produced no PDF output for an iWork chart")
             return None
-        pdf = pypdfium2.PdfDocument(str(output_path))
-        page = pdf[0]
-        image = crop_whitespace(page.render(scale=RENDER_SCALE).to_pil())
-        page.close()
-        pdf.close()
+        image = crop_whitespace(render_pdf_page(str(output_path), scale=RENDER_SCALE))
         return image
     except Exception as exc:
         _log.debug("iWork chart rendering via LibreOffice failed: %s", exc)

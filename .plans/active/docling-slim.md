@@ -73,7 +73,7 @@ dependencies = [
 
 #### **1. PDF Backend Options (Fine-grained by backend)**
 
-**`[backend-pypdfium2]` - PyPdfium2 backend (basic PDF parsing)**
+**`[backend-pypdfium2]` - PyMuPdf2 backend (basic PDF parsing)**
 ```python
 'pypdfium2>=4.30.0,!=4.30.1,<6.0.0',
 'numpy>=1.24.0,<3.0.0',

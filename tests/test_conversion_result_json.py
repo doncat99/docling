@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from docling.backend.pypdfium2_backend import (
-    PyPdfiumDocumentBackend,
-    PyPdfiumPageBackend,
+from docling.backend.pymupdf_backend import (
+    PyMuPdfDocumentBackend,
+    PyMuPdfPageBackend,
 )
 from docling.datamodel.base_models import ConversionStatus, InputFormat
 from docling.datamodel.document import ConversionAssets
@@ -30,7 +30,7 @@ def test_conversion_result_json_roundtrip_string(tmp_path: Path):
     doc_converter = DocumentConverter(
         format_options={
             InputFormat.PDF: PdfFormatOption(
-                pipeline_options=pipeline_options, backend=PyPdfiumDocumentBackend
+                pipeline_options=pipeline_options, backend=PyMuPdfDocumentBackend
             )
         }
     )

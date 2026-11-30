@@ -38,7 +38,7 @@ from docling.utils.pdf_char_geometry import (
     PdfChar,
     PdfPageChars,
     open_pdf,
-    pypdfium2_available,
+    pymupdf_available,
     read_page_chars,
 )
 from docling.utils.profiling import ProfilingScope, TimeRecorder
@@ -124,9 +124,9 @@ class ScriptPositionModel:
             or backend.path_or_stream is None
         ):
             return document
-        if not pypdfium2_available():
+        if not pymupdf_available():
             _log.warning(
-                "Superscript and subscript recovery needs pypdfium2, which is not "
+                "Superscript and subscript recovery needs pymupdf, which is not "
                 "installed; skipping it."
             )
             return document
@@ -184,7 +184,7 @@ class _PageCache:
 
     def get(self, page_no: int) -> _Page | None:
         if page_no not in self.pages:
-            # PDFium reports a page it cannot read only by raising.
+            # PyMuPDF reports a page it cannot read only by raising.
             try:
                 self.pages[page_no] = _Page(read_page_chars(self.pdf, page_no - 1))
             except Exception as exc:

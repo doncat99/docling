@@ -30,7 +30,7 @@ from typing import Iterable, Optional
 from docling_core.types.doc import BoundingBox, DocItem, DoclingDocument, NodeItem
 from rich.pretty import pprint
 
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.accelerator_options import AcceleratorOptions
 from docling.datamodel.base_models import InputFormat, ItemAndImageEnrichmentElement
 from docling.datamodel.document import InputDocument
@@ -53,7 +53,7 @@ BATCH_SIZE = 4
 
 def prepare_element(
     doc: DoclingDocument,
-    backend: PyPdfiumDocumentBackend,
+    backend: PyMuPdfDocumentBackend,
     model: BaseItemAndImageEnrichmentModel,
     element: NodeItem,
 ) -> Optional[ItemAndImageEnrichmentElement]:
@@ -90,12 +90,12 @@ def prepare_element(
 
 def enrich_document(
     doc: DoclingDocument,
-    backend: PyPdfiumDocumentBackend,
+    backend: PyMuPdfDocumentBackend,
     model: BaseItemAndImageEnrichmentModel,
 ) -> DoclingDocument:
     def _prepare_elements(
         doc: DoclingDocument,
-        backend: PyPdfiumDocumentBackend,
+        backend: PyMuPdfDocumentBackend,
         model: BaseItemAndImageEnrichmentModel,
     ) -> Iterable[NodeItem]:
         for doc_element, _level in doc.iterate_items():
@@ -130,7 +130,7 @@ def main():
     in_pdf_doc = InputDocument(
         input_pdf_path,
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
         filename=input_pdf_path.name,
     )
     backend = in_pdf_doc._backend

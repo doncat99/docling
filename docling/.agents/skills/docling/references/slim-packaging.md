@@ -38,7 +38,7 @@ Extras compose — combine them with commas:
 - `extract-core` — structured extraction support
 
 **Formats**
-- `format-pdf` (`format-pdf-pypdfium2`, `format-pdf-docling`)
+- `format-pdf` (`format-pdf-pymupdf`, `format-pdf-docling`)
 - `format-office` (`format-docx`, `format-pptx`, `format-xlsx`)
 - `format-web` (`format-html`, `format-markdown`)
 - `format-opendocument` (ODT/ODS/ODP)

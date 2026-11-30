@@ -821,7 +821,7 @@ class DocumentConverter:
                 # Chain the underlying exception (when one was captured during
                 # input construction) so callers can classify failures via
                 # ``__cause__`` — e.g. an encrypted PDF surfaces the original
-                # ``PdfiumError``. See issue #1920.
+                # ``RuntimeError``. See issue #1920.
                 raise ConversionError(
                     f"Conversion failed for: {conv_res.input.file} with status: "
                     f"{conv_res.status.value}.{error_details}"

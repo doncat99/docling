@@ -124,7 +124,7 @@ class InputRejection(NamedTuple):
     # The exception that caused the rejection, when one exists. Lets the
     # converter re-raise ``ConversionError`` with ``from`` so applications can
     # classify failures via ``__cause__`` (e.g. an encrypted PDF surfaces the
-    # underlying ``PdfiumError``). See issue #1920.
+    # underlying ``RuntimeError``). See issue #1920.
     original_error: Optional[BaseException] = None
 
 
@@ -361,7 +361,7 @@ def get_input_rejection_cause(in_doc: "InputDocument") -> Optional[BaseException
 
     Companion to ``build_invalid_input_errors``: lets the converter raise
     ``ConversionError`` with ``from`` so the original backend exception (e.g.
-    ``PdfiumError`` for an encrypted PDF) stays reachable via ``__cause__``
+    ``RuntimeError`` for an encrypted PDF) stays reachable via ``__cause__``
     for programmatic error classification. See issue #1920.
     """
     rejection = in_doc._rejection

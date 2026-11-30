@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from docling.backend.docling_parse_backend import (
     ThreadedDoclingParseDocumentBackend,
 )
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
 from docling.datamodel.base_models import (
     ConversionStatus,
@@ -210,7 +210,7 @@ def test_document_timeout(test_doc_path):
             InputFormat.PDF: PdfFormatOption(
                 pipeline_options=PdfPipelineOptions(document_timeout=1),
                 pipeline_cls=LegacyStandardPdfPipeline,
-                backend=PyPdfiumDocumentBackend,
+                backend=PyMuPdfDocumentBackend,
             )
         }
     )
@@ -530,7 +530,7 @@ def test_parser_backends(test_doc_path):
 
     for backend_t in [
         ThreadedDoclingParseDocumentBackend,
-        PyPdfiumDocumentBackend,
+        PyMuPdfDocumentBackend,
     ]:
         converter = DocumentConverter(
             format_options={

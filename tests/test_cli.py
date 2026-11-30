@@ -58,7 +58,7 @@ def test_convert_help_only_advertises_supported_pdf_backends() -> None:
         for parameter in convert_command.params
         if parameter.name == "pdf_backend"
     )
-    assert pdf_backend_option.metavar == "[pypdfium2|docling_parse]"
+    assert pdf_backend_option.metavar == "[pymupdf|docling_parse]"
     assert "threaded_docling_parse" not in result.stdout
     assert "dlparse_v1" not in result.stdout
 
@@ -1448,8 +1448,8 @@ def test_cli_accepts_threaded_docling_parse_backend(
         (
             "legacy",
             "LegacyStandardPdfPipeline",
-            PdfBackend.PYPDFIUM2,
-            "PyPdfiumDocumentBackend",
+            PdfBackend.PYMUPDF,
+            "PyMuPdfDocumentBackend",
         ),
     ],
 )
@@ -2034,7 +2034,7 @@ _SLIM_CLI_SCRIPT = """
 import sys
 
 # Simulate a docling-client / docling-slim[service-client] install.
-for blocked in ("pypdfium2", "scipy", "scipy.ndimage", "torch", "packaging"):
+for blocked in ("pymupdf", "scipy", "scipy.ndimage", "torch", "packaging"):
     sys.modules[blocked] = None
 
 from typer.testing import CliRunner
@@ -2064,7 +2064,7 @@ def test_cli_convert_remote_works_without_local_model_stack() -> None:
     """`docling convert-remote` must work on `docling-client` installs.
 
     `docling-client` / `docling-slim[service-client]` has no local model stack
-    (pypdfium2, scipy, torch, packaging, ...). Building the engine factories
+    (pymupdf, scipy, torch, packaging, ...). Building the engine factories
     loads the built-in plugins, which import the engine modules, so the CLI
     must guard that step too and not only the factory import.
     """
@@ -2231,7 +2231,7 @@ def test_cli_native_pipeline_rejects_invalid_input_or_backend(tmp_path: Path) ->
     source = "./tests/data/pdf/sources/2305.03393v1-pg9.pdf"
     for extra_args in (
         ["--from", "docx"],
-        ["--pdf-backend", PdfBackend.PYPDFIUM2.value],
+        ["--pdf-backend", PdfBackend.PYMUPDF.value],
     ):
         result = runner.invoke(
             app,

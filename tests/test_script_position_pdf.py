@@ -10,7 +10,7 @@ from docling_core.types.doc.document import InlineGroup, Script, TextItem
 from PIL import Image
 
 from docling.backend.docling_parse_backend import ThreadedDoclingParseDocumentBackend
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
     PdfPipelineOptions,
@@ -86,11 +86,10 @@ def test_marks_superscript_and_subscript_runs():
     )
 
 
-def test_marks_scripts_with_the_pypdfium2_backend():
-    document = _convert(PyPdfiumDocumentBackend, enabled=True)
-    # This backend puts the "2" of "mc2" in a text item of its own, so it has no line to
-    # be measured against.
+def test_marks_scripts_with_the_pymupdf_backend():
+    document = _convert(PyMuPdfDocumentBackend, enabled=True)
     assert _scripts(_runs(document)) == [
+        ("2", Script.SUPER),
         ("2", Script.SUB),
         ("2", Script.SUB),
         ("st", Script.SUPER),
@@ -171,7 +170,7 @@ def _write_pdf(path: Path, page: str, render_mode: int = 0) -> None:
 
 
 @pytest.mark.parametrize(
-    "backend", [ThreadedDoclingParseDocumentBackend, PyPdfiumDocumentBackend]
+    "backend", [ThreadedDoclingParseDocumentBackend, PyMuPdfDocumentBackend]
 )
 @pytest.mark.parametrize(
     "page",
@@ -201,7 +200,7 @@ def test_matches_characters_on_rotated_and_cropped_pages(tmp_path, backend, page
 
 
 @pytest.mark.parametrize(
-    "backend", [ThreadedDoclingParseDocumentBackend, PyPdfiumDocumentBackend]
+    "backend", [ThreadedDoclingParseDocumentBackend, PyMuPdfDocumentBackend]
 )
 def test_leaves_invisible_text_unchanged(tmp_path, backend):
     """An invisible text layer, such as OCR over a scan, has no typeset baseline."""

@@ -34,7 +34,7 @@ from pathlib import Path
 
 import yaml
 
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.settings import DEFAULT_PAGE_RANGE
 from docling.document_converter import (
@@ -83,7 +83,7 @@ def main():
         ],  # whitelist formats, non-matching files are ignored.
         format_options={
             InputFormat.PDF: PdfFormatOption(
-                pipeline_cls=StandardPdfPipeline, backend=PyPdfiumDocumentBackend
+                pipeline_cls=StandardPdfPipeline, backend=PyMuPdfDocumentBackend
             ),
             InputFormat.DOCX: WordFormatOption(
                 pipeline_cls=SimplePipeline  # or set a backend, e.g., MsWordDocumentBackend

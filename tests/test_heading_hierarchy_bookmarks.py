@@ -19,7 +19,7 @@ from docling_core.types.doc.document import ListItem, SectionHeaderItem
 from docling.backend.docling_parse_backend import (
     ThreadedDoclingParseDocumentBackend,
 )
-from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
+from docling.backend.pymupdf_backend import PyMuPdfDocumentBackend
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.document import InputDocument
 from docling.datamodel.pipeline_options import HeadingHierarchyOptions
@@ -30,7 +30,7 @@ from docling.models.stages.heading_hierarchy.heading_hierarchy_model import (
 )
 from docling.utils.pdf_outline import (
     _PdfOutlineItem,
-    extract_outline_from_pdfium,
+    extract_outline_from_pymupdf,
 )
 
 SAMPLE_PDF = Path("./tests/data/pdf/bookmark_sample.pdf")
@@ -213,7 +213,7 @@ def test_use_bookmarks_false_ignores_outline():
 
 def test_extract_outline_from_generated_pdf(tmp_path):
     reportlab_canvas = pytest.importorskip("reportlab.pdfgen.canvas")
-    import pypdfium2 as pdfium
+    import pymupdf
     from reportlab.lib.pagesizes import letter
 
     path = tmp_path / "outlined.pdf"
@@ -229,8 +229,10 @@ def test_extract_outline_from_generated_pdf(tmp_path):
         c.showPage()
     c.save()
 
-    pdoc = pdfium.PdfDocument(str(path))
-    items = [(i.title, i.level, i.page_no) for i in extract_outline_from_pdfium(pdoc)]
+    with pymupdf.open(path) as pdoc:
+        items = [
+            (i.title, i.level, i.page_no) for i in extract_outline_from_pymupdf(pdoc)
+        ]
 
     assert items == [
         ("Chapter 1", 0, 1),
@@ -274,7 +276,7 @@ def test_call_reads_outline_from_conversion_result():
 # --------------------------------------------------------------------- real PDF
 
 
-# Expected outline tree shared by both backend extractors (pypdfium2 adds page/position).
+# Expected outline tree shared by both backend extractors (pymupdf adds page/position).
 EXPECTED_OUTLINE = [
     ("PART I - DEFINITIONS", 0),
     ("1. Interpretation", 1),
@@ -287,12 +289,12 @@ EXPECTED_OUTLINE = [
 ]
 
 
-def test_pypdfium_backend_outline_from_sample_pdf():
-    # pypdfium2 backend: rich extraction with title, depth, target page and vertical position.
+def test_pypymupdf_backend_outline_from_sample_pdf():
+    # pymupdf backend: rich extraction with title, depth, target page and vertical position.
     in_doc = InputDocument(
         path_or_stream=SAMPLE_PDF,
         format=InputFormat.PDF,
-        backend=PyPdfiumDocumentBackend,
+        backend=PyMuPdfDocumentBackend,
     )
     outline = in_doc._backend.get_document_outline()
 
@@ -322,7 +324,7 @@ def test_outline_empty_for_pdf_without_bookmarks(tmp_path):
     # Regression: docling-parse's get_table_of_contents() returns None for PDFs with no
     # outline; the native flattener must return [] rather than crashing on None.children.
     reportlab_canvas = pytest.importorskip("reportlab.pdfgen.canvas")
-    import pypdfium2 as pdfium
+    import pymupdf
 
     path = tmp_path / "no_outline.pdf"
     c = reportlab_canvas.Canvas(str(path))
@@ -330,8 +332,8 @@ def test_outline_empty_for_pdf_without_bookmarks(tmp_path):
     c.showPage()
     c.save()
 
-    pdoc = pdfium.PdfDocument(str(path))
-    assert extract_outline_from_pdfium(pdoc) == []
+    with pymupdf.open(path) as pdoc:
+        assert extract_outline_from_pymupdf(pdoc) == []
 
     in_doc = InputDocument(
         path_or_stream=path,
