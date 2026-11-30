@@ -90,7 +90,7 @@ def test_in_doc_release_pdf(backend_type, from_stream, already_unloaded):
 
     assert doc._backend is None
     assert backend.path_or_stream is None
-    assert backend._closed
+    assert not backend.is_valid()
     assert doc.model_dump() == metadata
     if from_stream:
         assert source.closed
@@ -119,8 +119,8 @@ def test_in_doc_release_after_pipeline_cleanup():
     result.input.release()
 
     assert stream.closed
-    assert backend._closed
-    assert page_backend._closed
+    assert not backend.is_valid()
+    assert not page_backend.is_valid()
     assert page._backend is None
     assert result.input._backend is None
 
